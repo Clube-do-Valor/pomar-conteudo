@@ -107,13 +107,13 @@ Rode em segundo plano. Leva de 1 a 1,5 vez o tempo do vídeo (um vídeo de 25 mi
 Entregue, para cada parte:
 - `<nome>.mp4`: o vídeo pronto.
 - `<nome>-youtube.txt`: título, descrição e capítulos para colar no YouTube.
-- `transcricao.txt`: a transcrição completa (dá para subir no NotebookLM já, sem esperar o YouTube).
+- `transcricao.txt`: a transcrição que a skill usou para achar os cortes (a skill cacar-ganchos lê daqui).
 
 E o próximo passo, em 4 linhas:
 1. No YouTube: Criar, Enviar vídeo, escolher o `.mp4`. Colar título e descrição do `-youtube.txt`. Thumb: a ideia do card.
-2. Publicar (ou agendar). Colar o link na etapa A do Sistema POMAR.
-3. Subir a transcrição no NotebookLM (o seu cérebro).
-4. Achar os ganchos: `/pomar-conteudo:cacar-ganchos`.
+2. Publicar agora (o passo seguinte precisa do vídeo no ar). Colar o link na etapa A do Sistema POMAR.
+3. Com o vídeo publicado, copiar a transcrição pelo YouTube Summary e colar no NotebookLM (o seu cérebro) como Texto copiado.
+4. Só depois, achar os ganchos: `/pomar-conteudo:cacar-ganchos`.
 
 Guarde em `~/.pomar/perfil.json` o que a pessoa preferiu (`zoom`, `ritmo`, `respiro`, link da porta de venda)
 para a próxima edição já sair no jeito dela.

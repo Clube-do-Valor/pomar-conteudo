@@ -49,6 +49,7 @@ Ache o caminho da pasta da skill antes de rodar (é a pasta deste SKILL.md).
    Se existir `~/.pomar/perfil.json`, use o que já estiver lá e só confirme em uma linha.
 
 ## Etapa 2: Transcrever
+Se a pasta do projeto já tem `transcricao.json`, o script usa a que está pronta (para refazer: `--refazer`).
 `python <skill>/scripts/transcrever.py "<video>" "<pasta-do-projeto>"`
 Gera `transcricao.json` (tempo de cada palavra) e `transcricao.txt` (texto com o tempo).
 Leva de 8 a 20 minutos num vídeo de 25. Rode em segundo plano e avise a pessoa. Se o
@@ -71,6 +72,15 @@ Leia a transcrição inteira (`transcricao.txt`) e monte o `cortes.json` (format
 6. **Título e descrição do YouTube:** o título é o do card. A descrição tem de 2 a 4 linhas, na
    primeira pessoa, dizendo o que a pessoa leva do vídeo (a Promessa do card), e o `cta` leva à porta de venda.
 
+**Regras de corte (não negociáveis):**
+- Nunca cortar dentro de uma palavra: o corte cai no silêncio entre palavras (use os tempos `s` e `e` do `transcricao.json`).
+- Deixar uma margem de 0,1 a 0,2 s antes e depois da fala; o script já faz isso nos silêncios.
+- **Muletas ("é...", "hã", "tipo"):** o transcritor costuma limpar essas palavras, então elas não aparecem no texto e só saem do vídeo se forem silêncio. Avise a pessoa: a edição não promete tirar todas.
+- **Olhe com atenção os últimos 3 minutos:** é comum a pessoa refazer o fechamento. Procure também apresentação duplicada no começo e desvio abandonado ("deixa pra lá", "isso eu falo depois").
+- **Nomes próprios:** o transcritor erra a grafia. Antes de pôr um nome no título, na descrição ou num capítulo, confirme com a pessoa.
+
+**Limites do YouTube (o script confere e avisa):** título até 100 caracteres (só uns 70 aparecem: a promessa vai no começo); a promessa nos primeiros 150 caracteres da descrição; capítulos: o primeiro em 0:00, pelo menos 3, cada um com 10 segundos ou mais.
+
 Apresente em tabela: cada corte (tempo, o que é dito, por quê) e cada capítulo (tempo e título).
 Mostre também quanto o vídeo vai ter depois. Espere o OK. A pessoa pode pedir para manter um trecho.
 
@@ -84,11 +94,14 @@ Ajustes possíveis no `cortes.json` (explicados em `references/cortes.md`):
 - Fala arrastada: `"ritmo": 1.05` ou `1.1` acelera sem mudar o tom da voz.
 Espere o OK.
 
-## Etapa 5: Render final
+## Etapa 5: Render final e conferência das emendas
 `python <skill>/scripts/editar.py "<video>" "<pasta-do-projeto>"`
-Rode em segundo plano. Leva mais ou menos o tempo do vídeo. Ao terminar, confira:
+Rode em segundo plano. Leva de 1 a 1,5 vez o tempo do vídeo (um vídeo de 25 minutos, de 25 a 40 minutos), conforme o computador. Ao terminar, confira:
 - `ffprobe`: a duração bate com a prevista, tem vídeo e áudio.
 - Tire 4 quadros (`ffmpeg -ss <t> -frames:v 1`) em pontos diferentes e olhe: rosto no quadro, título legível.
+- **Confira cada emenda:** `python <skill>/scripts/conferir_emendas.py "<pasta-do-projeto>"`. Ele transcreve uns segundos em volta de cada corte, mais o começo e o fim. Leia: a frase emenda sem palavra pela metade? Se não, ajuste o corte no `cortes.json` e renderize de novo. Mostre à pessoa "X de X emendas conferidas".
+- O script mede o volume final (meta: -14 LUFS). Diga o número e deixe claro que a máquina mede, não escuta: peça para a pessoa ouvir um trecho com fone.
+- **Pedido de ajuste depois do vídeo pronto:** mexa só no `cortes.json` e renderize de novo. Não transcreva de novo.
 
 ## Etapa 6: Entrega
 Entregue, para cada parte:

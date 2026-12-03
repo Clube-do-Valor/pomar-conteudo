@@ -1,7 +1,8 @@
 # Formato do `carrossel.json` e referência visual
 
-Exemplo completo: `exemplos/ramiro-azul/` (recriação do carrossel do Ramiro sobre a Azul,
-Instagram Dd2VTcRDzav — o slide 1 renderizado bate linha a linha com o original).
+A geometria abaixo foi medida no carrossel do Ramiro sobre a Azul (Instagram Dd2VTcRDzav):
+o slide 1 renderizado pelo motor bate linha a linha com o original. O exemplo completo
+fica na skill original da dona do método e não vem neste plugin.
 
 ## carrossel.json
 ```json
@@ -22,6 +23,12 @@ Instagram Dd2VTcRDzav — o slide 1 renderizado bate linha a linha com o origina
 - `texto`: parágrafos separados por linha em branco (`\n\n`); `\n` simples quebra a linha.
   `**assim**` vira negrito (na cor do nome).
 - Caminhos relativos são relativos ao `carrossel.json` (a foto do perfil, ao arquivo do perfil).
+- Ideia que vem só da fala: no slide 1, `imagem` é o quadro do seu vídeo
+  (`fonte-slide1.png`, tirado com ffmpeg no minuto do trecho) ou o print do vídeo no YouTube,
+  com `"legenda": "Do meu vídeo no YouTube, min 12:40"`.
+- No máximo 20 slides. Renderizar o slide 1 sozinho antes do resto:
+  `python scripts/montar_tweet.py carrossel.json 1`.
+- O texto dos slides e a `legenda` não levam travessão (nem o traço longo nem o médio).
 
 ## Perfil (`~/carrossel-tweet/perfis/<pessoa>.json`)
 ```json
@@ -31,7 +38,7 @@ Instagram Dd2VTcRDzav — o slide 1 renderizado bate linha a linha com o origina
  "fontes_confiaveis": [], "historico": []}
 ```
 
-## Geometria (medida no carrossel do Ramiro — não mudar sem motivo)
+## Geometria (medida no carrossel do Ramiro: não mudar sem motivo)
 - Slide 1080×1350 (4:5). Margem lateral 64px. Bloco (cabeçalho + texto + imagem)
   centralizado na vertical.
 - Cabeçalho: avatar redondo 128px · nome 44px negrito · selo 40px · @ 42px cinza.

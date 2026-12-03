@@ -1,6 +1,6 @@
 # Transcreve o tronco no próprio computador (faster-whisper), com o tempo de cada palavra.
 # O áudio não sai da máquina.
-# Uso: python transcrever.py <video> [pasta_saida] [modelo=small]
+# Uso: python transcrever.py <video> [pasta_saida] [modelo=small] [--refazer]
 # Saídas na pasta: transcricao.json (palavra por palavra) e transcricao.txt (texto com marcas de tempo).
 # - "small" dá conta de fala limpa em português. "medium" é melhor, mas pode estourar a memória.
 # - Um vídeo de 25 minutos leva de 8 a 20 minutos, conforme o computador.
@@ -10,13 +10,17 @@ from faster_whisper import WhisperModel
 
 sys.stdout.reconfigure(encoding="utf-8")
 src = sys.argv[1]
-out = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else os.path.dirname(os.path.abspath(src)))
-modelo = sys.argv[3] if len(sys.argv) > 3 else "small"
+out = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 and not sys.argv[2].startswith("--") else os.path.dirname(os.path.abspath(src)))
+args = [x for x in sys.argv[1:] if not x.startswith("--")]
+modelo = args[2] if len(args) > 2 else "small"
 os.makedirs(out, exist_ok=True)
 
 def hms(t):
     t = int(t); return f"{t // 3600}:{t % 3600 // 60:02d}:{t % 60:02d}" if t >= 3600 else f"{t // 60}:{t % 60:02d}"
 
+if os.path.exists(os.path.join(out, "transcricao.json")) and "--refazer" not in sys.argv:
+    print("Já existe transcricao.json nesta pasta: usando a que está pronta. Para transcrever de novo, rode com --refazer.")
+    sys.exit(0)
 t0 = time.time()
 raw = subprocess.run(["ffmpeg", "-v", "error", "-i", src, "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
                      capture_output=True).stdout

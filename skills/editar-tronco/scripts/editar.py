@@ -11,7 +11,8 @@
 #   - alterna um zoom leve (punch-in) a cada plano, para o corte não pular na cara
 #   - trata a cor (um pouco mais de contraste e pele mais quente) e o som (ruído, compressão, volume)
 #   - põe o título do capítulo na tela por alguns segundos quando o assunto muda
-import sys, os, json, subprocess, argparse
+import sys, os, json, subprocess, argparse, wave
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -143,7 +144,24 @@ for p in partes:
              "colorbalance=rs=-0.02:bs=0.03:rh=0.03:bh=-0.03")
     fc = [f"[0:v]fps={FPS},select='{sel}',setpts=N/{FPS}/TB,scale={OW}:{OH}:force_original_aspect_ratio=decrease,"
           f"pad={OW}:{OH}:(ow-iw)/2:(oh-ih)/2,setsar=1,{GRADE}[base]"]
-    fc.append(f"[0:a]aselect='{sel}',asetpts=N/SR/TB,highpass=f=70,afftdn=nf=-25,"
+    # áudio das emendas: cada plano ganha fade de 12 ms nas bordas, para o corte não estalar
+    SR = 48000
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.abspath(a.video), "-vn", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+                         capture_output=True).stdout
+    au = np.frombuffer(raw, np.float32); del raw
+    F = int(0.012 * SR); rampa = np.linspace(0, 1, F, dtype=np.float32)
+    pedacos = []
+    for s0, e0 in segs:
+        x = au[int(round(s0 * SR)):int(round(e0 * SR))].copy()
+        if len(x) > 2 * F: x[:F] *= rampa; x[-F:] *= rampa[::-1]
+        pedacos.append(x)
+    del au
+    out_a = np.clip(np.concatenate(pedacos), -1, 1); del pedacos
+    wav = os.path.join(PASTA, f"_{nome}-audio.wav")
+    with wave.open(wav, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out_a * 32767).astype(np.int16).tobytes())
+    del out_a
+    fc.append(f"[1:a]highpass=f=70,afftdn=nf=-25,"
               f"acompressor=threshold=-20dB:ratio=3:attack=5:release=150,"
               + (f"atempo={RITMO}," if abs(RITMO - 1) > 0.001 else "") +
               "loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000[a]")
@@ -159,7 +177,7 @@ for p in partes:
     for k, (t, titulo) in enumerate(caps_out):
         if t > total / RITMO - 2: continue
         png = os.path.join(PASTA, f"_cap{k}.png"); png_capitulo(titulo, k if caps_out[0][0] < 1 else k + 1, png)
-        entradas += ["-i", png]; idx = len(entradas) // 2
+        entradas += ["-i", png]; idx = len(entradas) // 2 + 1
         x, y = int(70 * OW / 1920), int(OH - 132 * OW / 1920 - 70 * OW / 1920)
         t0, t1 = max(t, 0.4), max(t, 0.4) + CAP_SEG
         fc.append(f"[{idx}:v]format=rgba,fade=t=in:st={t0:.2f}:d=0.3:alpha=1,fade=t=out:st={t1 - 0.3:.2f}:d=0.3:alpha=1[c{k}];"
@@ -170,6 +188,7 @@ for p in partes:
     open(script, "w", encoding="utf-8").write(";\n".join(fc))
     saida = os.path.join(PASTA, f"{nome}{'-amostra' if a.amostra else ''}.mp4")
     args = ["ffmpeg", "-y", "-v", "error", "-stats", "-stats_period", "30", "-i", os.path.abspath(a.video)]
+    args += ["-i", wav]
     for i in range(0, len(entradas), 2): args += ["-loop", "1", "-i", entradas[i + 1]]
     args += (["-/filter_complex", script] if NOVO else ["-filter_complex_script", script]) + ["-map", "[v]", "-map", "[a]", "-shortest",
              "-c:v", "libx264", "-preset", "veryfast" if a.amostra else "faster", "-crf", "20",
@@ -178,7 +197,7 @@ for p in partes:
     r = subprocess.run(args, cwd=PASTA)
     if r.returncode: sys.exit("ERRO no render. Veja a mensagem acima.")
     for f in os.listdir(PASTA):
-        if f.startswith("_cap") and f.endswith(".png"): os.remove(os.path.join(PASTA, f))
+        if (f.startswith("_cap") and f.endswith(".png")) or f == f"_{nome}-audio.wav": os.remove(os.path.join(PASTA, f))
 
     # textos do YouTube com os capítulos no tempo do vídeo editado
     yt = [p.get("titulo", ""), "", p.get("descricao", "").strip(), ""]
@@ -186,9 +205,19 @@ for p in partes:
         lista = list(caps_out)
         if lista[0][0] > 0.5: lista.insert(0, (0, p.get("abertura", "Abertura")))
         else: lista[0] = (0, lista[0][1])
+        fim_v = total / RITMO; ok = []
+        for k2, (t2, tt) in enumerate(lista):   # YouTube: cada capítulo com 10 s ou mais
+            prox = lista[k2 + 1][0] if k2 + 1 < len(lista) else fim_v
+            if k2 > 0 and prox - t2 < 10: print(f"AVISO: o capítulo '{tt}' teria menos de 10 s e foi juntado ao anterior (regra do YouTube)."); continue
+            ok.append((t2, tt))
+        lista = ok
         yt += ["Capítulos:"] + [f"{hms(t)} {tt}" for t, tt in lista] + [""]
         if len(lista) < 3: yt.append("(O YouTube só mostra capítulos com 3 ou mais. Com menos, eles aparecem só como texto.)")
     if p.get("cta"): yt += ["", p["cta"]]
     open(os.path.join(PASTA, f"{nome}-youtube.txt"), "w", encoding="utf-8").write("\n".join(yt).strip() + "\n")
+    m = subprocess.run(["ffmpeg", "-v", "info", "-nostats", "-i", saida, "-map", "0:a", "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
+    lufs = [l.strip() for l in m.splitlines() if l.strip().startswith("I:")]
+    if lufs: print("    Volume medido:", lufs[-1], "(meta: -14 LUFS)")
+    if len(p.get("titulo", "")) > 100: print("AVISO: título com", len(p.get("titulo", "")), "caracteres; o YouTube aceita até 100 (aparecem uns 70).")
     json.dump({"ritmo": RITMO, "planos": segs, "capitulos": caps_out}, open(os.path.join(PASTA, f"{nome}-mapa.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"OK: {saida}\n    {os.path.join(PASTA, nome + '-youtube.txt')}")

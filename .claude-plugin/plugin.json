@@ -1,0 +1,8 @@
+{
+  "name": "pomar-conteudo",
+  "displayName": "POMAR · Conteúdo",
+  "version": "0.1.0",
+  "description": "As skills da etapa Adaptar do Sprint POMAR (Clube do Valor Negócios): edita o vídeo cru do tronco para o YouTube, acha os ganchos validados na sua fala e transforma em carrossel, post de LinkedIn e tweets.",
+  "author": { "name": "Clube do Valor Negócios" },
+  "keywords": ["pomar", "conteudo", "youtube", "carrossel", "linkedin", "tweet"]
+}

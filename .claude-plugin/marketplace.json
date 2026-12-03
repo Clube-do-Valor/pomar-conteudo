@@ -1,0 +1,12 @@
+{
+  "name": "pomar",
+  "description": "Sprint POMAR do Clube do Valor Negócios: a Máquina de Conteúdo Autêntico.",
+  "owner": { "name": "Clube do Valor Negócios" },
+  "plugins": [
+    {
+      "name": "pomar-conteudo",
+      "source": "./",
+      "description": "Do tronco gravado às peças no ar: edição do vídeo, ganchos validados, carrossel, LinkedIn e tweet."
+    }
+  ]
+}

@@ -52,9 +52,9 @@ Ache o caminho da pasta da skill antes de rodar (é a pasta deste SKILL.md).
 Se a pasta do projeto já tem `transcricao.json`, o script usa a que está pronta (para refazer: `--refazer`).
 `python <skill>/scripts/transcrever.py "<video>" "<pasta-do-projeto>"`
 Gera `transcricao.json` (tempo de cada palavra) e `transcricao.txt` (texto com o tempo).
-Leva de 8 a 20 minutos num vídeo de 25. Rode em segundo plano e avise a pessoa. Se o
-computador for fraco ou a pressa for grande, use o modelo `base` (terceiro argumento): é mais
-rápido e erra um pouco mais nas palavras, o que não atrapalha o corte.
+Usa o modelo `base` por padrão: leva de 6 a 15 minutos num vídeo de 25 e acerta o suficiente
+para o corte. Rode em segundo plano e avise a pessoa. Se ela tiver tempo e quiser uma transcrição
+mais fiel (para os ganchos), use `small` como terceiro argumento: leva umas 3 vezes mais.
 
 ## Etapa 3: Achar os cortes ⛔ GATE
 Leia a transcrição inteira (`transcricao.txt`) e monte o `cortes.json` (formato em `references/cortes.md`):
@@ -122,7 +122,7 @@ para a próxima edição já sair no jeito dela.
 
 ## Quando algo dá errado
 - **"ffmpeg não é reconhecido":** o terminal foi aberto antes da instalação. Feche e abra de novo.
-- **Memória estourou na transcrição:** use o modelo `base`.
+- **Memória estourou na transcrição:** use o modelo `tiny` (terceiro argumento).
 - **Vídeo sem som ou com som de um lado só:** o celular gravou com o microfone errado; avise e siga.
 - **Vídeo maior que 2 horas:** transcreva e edite por partes (o `cortes.json` aceita `partes`).
 - **Mac com chip M:** tudo funciona igual; só é mais rápido.
